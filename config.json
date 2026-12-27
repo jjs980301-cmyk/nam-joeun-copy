@@ -1,0 +1,20 @@
+{
+  "language": "ko",
+  "siteName": "남 좋은 카피",
+  "genrankSite": "https://www.genrank.com/ko-kr",
+  "apiBase": "https://www.genrank.com/api/v2",
+  "roots": [
+    "products-home", "products-electronics", "products-beauty", "products-food",
+    "products-fashion", "products-baby", "products-pets", "products-health",
+    "products-sports", "products-vehicles", "products-office",
+    "services-rental", "services-telecom", "services-restaurant-brands",
+    "services-travel", "services-financial", "services-subscription",
+    "software-creative", "software-productivity", "software-ecommerce", "software-ai"
+  ],
+  "maxLeaves": 36,
+  "minQuestionsPerLeaf": 3,
+  "maxQuestionsPerLeaf": 8,
+  "historyWeeks": 3,
+  "quotaReserve": 5,
+  "defaultCategory": ""
+}
