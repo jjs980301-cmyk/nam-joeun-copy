@@ -1,0 +1,68 @@
+name: 주간 갱신과 배포
+
+# 날마다 GenRank.com에 새 주 측정이 끝났는지 묻고, 끝났으면 그 주의 답을 받아 다시 세고 배포합니다.
+# 받은 응답은 Actions 캐시에 저장해 두고 씁니다. API 키는 저장소 Secrets의 GENRANK_API_KEY 에만 있습니다.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '10 22 * * *' # 매일 07:10 (한국 시간)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: 저장해 둔 GenRank.com 응답 꺼내기
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: genrank-${{ github.run_id }}
+          restore-keys: genrank-
+      - name: 새 주 측정이 있으면 받기
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: node scripts/fetch.mjs
+      - name: 받은 응답 저장해 두기
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: genrank-${{ github.run_id }}
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: 세고, 페이지와 공유 그림 만들기
+        env:
+          BASE: ${{ steps.pages.outputs.base_path }}/
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: node scripts/analyze.mjs && node scripts/build.mjs && node scripts/og.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
